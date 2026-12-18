@@ -1,73 +1,139 @@
-
-import Penyakit from "../models/penyakitModel.js";
-import Gejala from "../models/gejalaModel.js";
-import PenyakitGejala from "../models/penyakitGejalaModel.js";
+import SpektrumModel from "../models/spektrumModel.js";
+import Mahasiswa from "../models/mahasiswaModel.js";
+import HasilAsesmen from "../models/hasilAsesmenModel.js";
+import DetailHasilAsesmen from "../models/detailHasilAsesmenModel.js";
+import AturanCf from "../models/aturanCf.js";
 import { Op } from "sequelize";
 
 export const diagnosa = async (req, res) => {
   try {
-    const { gejala } = req.body;
-
-    if (!gejala || gejala.length === 0) {
-      return res.status(400).json({ msg: "gejala tidak boleh kosong" });
+    const { mahasiswa, gejala } = req.body;
+    if (!mahasiswa?.nama || !mahasiswa?.nim) {
+      return res.status(400).json({
+        msg: "Nama dan NIM wajib diisi",
+      });
     }
 
-    // ambil id gejala user
-    const gejalaIds = gejala.map((g) => g.id);
-
-    // ambil semua relasi penyakit-gejala yang relevan
-    const relasi = await PenyakitGejala.findAll({
+    // Validasi input
+    if (!Array.isArray(gejala) || gejala.length === 0) {
+      return res.status(400).json({
+        msg: "Gejala tidak boleh kosong",
+      });
+    }
+    // Cari mahasiswa berdasarkan NIM
+    let dataMahasiswa = await Mahasiswa.findOne({
       where: {
-        gejala_id: { [Op.in]: gejalaIds }
-      }
+        nim: mahasiswa.nim,
+      },
     });
 
-    // ambil semua penyakit yang muncul pada relasi
-    const penyakitIds = [...new Set(relasi.map((r) => r.penyakit_id))];
+    // Jika belum terdaftar, simpan mahasiswa baru
+    if (!dataMahasiswa) {
+      dataMahasiswa = await Mahasiswa.create({
+        nama: mahasiswa.nama,
+        nim: mahasiswa.nim,
+        email: mahasiswa.email || null,
+        fakultas: mahasiswa.fakultas || null,
+        jurusan: mahasiswa.jurusan || null,
+      });
+    }
+    // Ambil ID gejala yang dipilih user
+    const gejalaIds = gejala.map((g) => Number(g.id));
 
-    const daftarPenyakit = await Penyakit.findAll({
-      where: { id: { [Op.in]: penyakitIds } }
+    // Ambil aturan CF berdasarkan gejala yang dipilih
+    const relasi = await AturanCf.findAll({
+      where: {
+        gejala_id: {
+          [Op.in]: gejalaIds,
+        },
+      },
+    });
+
+    if (relasi.length === 0) {
+      return res.status(404).json({
+        msg: "Tidak ditemukan aturan CF untuk gejala tersebut",
+      });
+    }
+
+    // Ambil ID spektrum yang memiliki relasi dengan gejala
+    const spektrumIds = [...new Set(relasi.map((r) => r.spektrum_id))];
+
+    // Ambil data spektrum
+    const daftarSpektrum = await SpektrumModel.findAll({
+      where: {
+        id: {
+          [Op.in]: spektrumIds,
+        },
+      },
     });
 
     let hasilAkhir = [];
 
-    for (const penyakit of daftarPenyakit) {
-      const relasiPenyakit = relasi.filter(
-        (r) => r.penyakit_id === penyakit.id
+    // Hitung CF masing-masing spektrum
+    for (const spektrum of daftarSpektrum) {
+      const relasiSpektrum = relasi.filter(
+        (r) => r.spektrum_id === spektrum.id,
       );
 
       let cfCombined = 0;
 
       for (const itemUser of gejala) {
-        const cocok = relasiPenyakit.find(
-          (r) => r.gejala_id === itemUser.id
+        const cocok = relasiSpektrum.find(
+          (r) => r.gejala_id === Number(itemUser.id),
         );
+
         if (!cocok) continue;
 
-        const cf = cocok.cf_pakar * itemUser.cf_user;
+        // CF gejala = CF User × CF Pakar
+        const cf = Number(cocok.cf_pakar) * Number(itemUser.cf_user);
 
+        // Kombinasi CF
         cfCombined = cfCombined + cf * (1 - cfCombined);
       }
 
       hasilAkhir.push({
-        penyakit: penyakit.namaPenyakit,
-        deskripsi: penyakit.deskripsi,
-        pencegahan: penyakit.pencegahan,
-        nilai_cf: parseFloat(cfCombined.toFixed(4)),
+        spektrum_id: spektrum.id,
+        spektrum: spektrum.namaSpektrum,
+        deskripsi: spektrum.deskripsi,
+        saran: spektrum.saran,
+        nilai_cf: Number(cfCombined.toFixed(4)),
+        persentase: Number((cfCombined * 100).toFixed(2)),
       });
     }
 
+    // Urutkan berdasarkan nilai CF tertinggi
     hasilAkhir.sort((a, b) => b.nilai_cf - a.nilai_cf);
-    // ambil yang paling atas dari index pertama
-    const hasilTeratas = hasilAkhir[0]
+    // Ambil hasil spektrum tertinggi
+    const spektrumTertinggi = hasilAkhir[0];
 
-    res.status(200).json({
-      msg: "hasil diagnosa",
-      hasil: hasilTeratas,
+    // Simpan hasil asesmen
+    const dataHasil = await HasilAsesmen.create({
+      mahasiswa_id: dataMahasiswa.id,
+      spektrum_dominan_id: spektrumTertinggi.spektrum_id,
+      nilai_cf_dominan: spektrumTertinggi.nilai_cf,
+      tanggal_asesmen: new Date(),
     });
 
+    // Simpan seluruh detail hasil spektrum
+    const detailHasil = hasilAkhir.map((item) => ({
+      hasil_asesmen_id: dataHasil.id,
+      spektrum_id: item.spektrum_id,
+      nilai_cf: item.nilai_cf,
+      persentase: item.persentase,
+    }));
+
+    await DetailHasilAsesmen.bulkCreate(detailHasil);
+
+    return res.status(200).json({
+      msg: "Hasil asesmen berhasil dihitung",
+      tanggalAsesmen: dataHasil.createdAt,
+      hasil: hasilAkhir,
+    });
   } catch (error) {
-    console.log(error);
-    res.status(500).json({ msg: "terjadi kesalahan" });
+    console.error("Error diagnosa:", error);
+
+    return res.status(500).json({
+      msg: "Terjadi kesalahan pada proses asesmsn",
+    });
   }
 };

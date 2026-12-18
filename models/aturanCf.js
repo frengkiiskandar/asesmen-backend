@@ -1,18 +1,18 @@
 import { Sequelize } from "sequelize";
 import db from "../config/database.js";
-import Penyakit from "./penyakitModel.js";
-import Gejala from "./gejalaModel.js";
+import SpektrumModel from "./spektrumModel.js";
+import GejalaModel from "./gejalaModel.js";
 
 const { DataTypes } = Sequelize;
 
-const PenyakitGejala = db.define(
-  "penyakit_gejala",
+const AturanCf = db.define(
+  "aturan_cf",
   {
-    penyakit_id: {
+    spektrum_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
       references: {
-        model: "penyakit",
+        model: "spektrum",
         key: "id",
       },
     },
@@ -31,27 +31,29 @@ const PenyakitGejala = db.define(
   },
   {
     freezeTableName: true,
-  },
+  }
 );
 
-/* =====================
-      RELASI MODEL
-===================== */
-
-// Penyakit → punya banyak relasi ke tabel pivot
-Penyakit.hasMany(PenyakitGejala, {
-  foreignKey: "penyakit_id",
+// Relasi Spektrum
+SpektrumModel.hasMany(AturanCf, {
+  foreignKey: "spektrum_id",
   onDelete: "CASCADE",
   onUpdate: "CASCADE",
 });
-PenyakitGejala.belongsTo(Penyakit, { foreignKey: "penyakit_id" });
 
-// Gejala → punya banyak relasi ke tabel pivot
-Gejala.hasMany(PenyakitGejala, {
+AturanCf.belongsTo(SpektrumModel, {
+  foreignKey: "spektrum_id",
+});
+
+// Relasi Gejala
+GejalaModel.hasMany(AturanCf, {
   foreignKey: "gejala_id",
   onDelete: "CASCADE",
   onUpdate: "CASCADE",
 });
-PenyakitGejala.belongsTo(Gejala, { foreignKey: "gejala_id" });
 
-export default PenyakitGejala;
+AturanCf.belongsTo(GejalaModel, {
+  foreignKey: "gejala_id",
+});
+
+export default AturanCf;

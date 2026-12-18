@@ -3,17 +3,21 @@ import db from "../config/database.js";
 
 const { DataTypes } = Sequelize;
 
-const Gejala = db.define('gejala', {
-    nama_gejala: {
+const GejalaModel = db.define('gejala', {
+    kuesioner_gejala: {
+        type: DataTypes.TEXT,
+        allowNull: false
+    },
+    indikator: {
         type: DataTypes.STRING,
         allowNull: false
     },
-    kategori: {
-        type: DataTypes.STRING,
-        allowNull: true
-    }
+    deskripsi: {
+        type: DataTypes.TEXT,
+        allowNull: false
+    },
 }, {
     freezeTableName: true
 });
 
-export default Gejala;
+export default GejalaModel;

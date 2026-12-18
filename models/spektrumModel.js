@@ -3,8 +3,8 @@ import db from "../config/database.js";
 
 const { DataTypes } = Sequelize;
 
-const Penyakit = db.define('penyakit', {
-    namaPenyakit: {
+const SpektrumModel = db.define('spektrum', {
+    namaSpektrum: {
         type: DataTypes.STRING,
         allowNull: false
     },
@@ -12,12 +12,12 @@ const Penyakit = db.define('penyakit', {
         type: DataTypes.TEXT,
         allowNull: true
     },
-    pencegahan : {
-        type : DataTypes.STRING,
+    saran : {
+        type : DataTypes.TEXT,
         allowNull :true
     },
 }, {
     freezeTableName: true
 });
 
-export default Penyakit;
+export default SpektrumModel;

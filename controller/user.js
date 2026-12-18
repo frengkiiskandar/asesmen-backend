@@ -5,7 +5,7 @@ import jwt from "jsonwebtoken";
 export const getUser = async (req, res) => {
   try {
     const data = await User.findAll({
-      attributes: ["id", "name", "email"],
+      attributes: ["id", "name", "email", "role"],
     });
     if (!data || data.length < 1) return res.json({ msg: "data kosong" });
     res.json(data);
@@ -31,16 +31,26 @@ export const getUserById = async (req, res) => {
 };
 
 export const register = async (req, res) => {
-  const { name, email, password, confirmPassword } = req.body;
+  const { name,nim, email, password, confirmPassword, role } = req.body;
   if (password !== confirmPassword)
     return res.status(400).json({ msg: "password tidak sama" });
   const salt = await bcrypt.genSalt();
   const hashPassword = await bcrypt.hash(password, salt);
+  
+  const cekNim = await User.findOne({
+    where : {
+      nim : req.body.nim
+    }
+  })
+
+  if(cekNim) return res.status(400).json({msg:"NIM telah terdaftar"})
 
   try {
     const data = await User.create({
       name,
       email,
+      nim,
+      role,
       password: hashPassword,
     });
     res.status(201).json({ msg: "register berhasil", data });
@@ -66,18 +76,29 @@ export const login = async (req, res) => {
     const userId = user.id;
     const email = user.email;
     const name = user.name;
+    const role = user.role;
 
     const accessToken = jwt.sign(
-      { userId, name, email },
+      {
+        userId: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
       process.env.SECRETKEY,
       {
         expiresIn: "1d",
       },
     );
+
+    // jika domain fe berada pada tempat yang berbeda gunakan samesite cuy
     res.cookie("token", accessToken, {
       httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
       maxAge: 24 * 60 * 60 * 1000,
     });
+
     res.status(200).json({ msg: "Login berhasil", token: accessToken });
   } catch (error) {
     console.log(error);
@@ -85,29 +106,63 @@ export const login = async (req, res) => {
   }
 };
 
-export const updateUser = async (req, res) => {
-  const { name, email, password, confirmPassword } = req.body;
-  if (password !== confirmPassword)
-    return res.status(400).json({ msg: "password tidak sama" });
-  const salt = await bcrypt.genSalt();
-  const hashPassword = await bcrypt.hash(password, salt);
+export const me = async (req, res) => {
   try {
-    await User.update(
-      {
-        name,
-        email,
-        password: hashPassword,
-      },
-      {
-        where: {
-          id: req.params.id,
-        },
-      },
-    );
-    res.status(200).json({ msg: "data berhasil diubah" });
+    const token = req.cookies.token;
+
+    if (!token) {
+      return res.status(401).json({ msg: "Belum login" });
+    }
+
+    const decoded = jwt.verify(token, process.env.SECRETKEY);
+
+    const user = await User.findByPk(decoded.userId, {
+      attributes: ["id", "name", "email", "role"],
+    });
+
+    if (!user) {
+      return res.status(404).json({ msg: "User tidak ditemukan" });
+    }
+
+    return res.status(200).json({
+      msg: "User terautentikasi",
+      user,
+    });
+  } catch (error) {
+    return res.status(401).json({
+      msg: "Token tidak valid atau sudah kedaluwarsa",
+    });
+  }
+};
+export const updateUser = async (req, res) => {
+  try {
+    const { name, email, password, confirmPassword } = req.body;
+
+    const user = await User.findByPk(req.params.id);
+
+    if (!user) {
+      return res.status(404).json({ msg: "User tidak ditemukan" });
+    }
+
+    const updateData = {
+      name,
+      email,
+    };
+
+    if (password) {
+      if (password !== confirmPassword) {
+        return res.status(400).json({ msg: "Password tidak sama" });
+      }
+
+      updateData.password = await bcrypt.hash(password, 10);
+    }
+
+    await user.update(updateData);
+
+    res.status(200).json({ msg: "Data berhasil diubah" });
   } catch (error) {
     console.log(error);
-    res.status(500).json({ msg: "terjadi kesalahan" });
+    res.status(500).json({ msg: "Terjadi kesalahan" });
   }
 };
 
@@ -132,13 +187,11 @@ export const deleteUser = async (req, res) => {
 };
 
 export const logout = async (req, res) => {
-  try {
-    const token = req.cookies.token;
-    if (!token) return res.sendStatus(204);
-    res.clearCookie("token");
-    return res.status(200).json({ msg: "berhasil logout" });
-  } catch (error) {
-    console.log(error);
-    res.status(500).json({ msg: "terjadi kesalahan" });
-  }
+  res.clearCookie("token", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+  });
+
+  return res.status(200).json({ msg: "Berhasil logout" });
 };
