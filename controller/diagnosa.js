@@ -133,7 +133,7 @@ export const diagnosa = async (req, res) => {
     console.error("Error diagnosa:", error);
 
     return res.status(500).json({
-      msg: "Terjadi kesalahan pada proses asesmsn",
+      msg: "Terjadi kesalahan pada proses asesmeen",
     });
   }
 };

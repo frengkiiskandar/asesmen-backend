@@ -44,9 +44,9 @@ export const getSpektrum = async (req, res) => {
       ],
     });
 
-    if (!data || data.length < 1) {
-      return res.status(404).json({ msg: "data tidak ditemukan" });
-    }
+    // if (!data || data.length < 1) {
+    //   return res.status(404).json({ msg: "data tidak ditemukan" });
+    // }
 
     res.status(200).json(data);
   } catch (error) {

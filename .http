@@ -1,0 +1,14 @@
+##get Me
+GET http://localhost:5000/me
+
+##login tes
+POST http://localhost:5000/login
+Content-Type: application/json
+
+{
+    "email" : "iskandar@gmail.com",
+    "password" : "iskandar"
+}
+
+##get spektrum
+GET http://localhost:5000/spektrum
