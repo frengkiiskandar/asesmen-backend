@@ -1,4 +1,3 @@
-
 import express from "express";
 import dotenv from "dotenv";
 dotenv.config();
@@ -19,6 +18,7 @@ import db from "./config/database.js";
 
 // router
 import userRouter from "./routes/userRoute.js";
+import dashboardRoute from "./routes/dashboardRoute.js";
 import spektrumRouter from "./routes/spektrumRoute.js";
 import gejalaRoute from "./routes/gejalaRoute.js";
 import aturanCf from "./routes/aturanCf.js";
@@ -41,10 +41,11 @@ app.use(express.json());
 
 // Router
 app.use(userRouter);
+app.use(dashboardRoute);
 app.use(spektrumRouter);
 app.use(gejalaRoute);
 app.use(aturanCf);
-app.use(mahasiswaRoute)
+app.use(mahasiswaRoute);
 app.use(diagnosa);
 
 // Start server
