@@ -23,7 +23,7 @@ import spektrumRouter from "./routes/spektrumRoute.js";
 import gejalaRoute from "./routes/gejalaRoute.js";
 import aturanCf from "./routes/aturanCf.js";
 import mahasiswaRoute from "./routes/mahasiswaRoute.js";
-import { diagnosa } from "./controller/diagnosa.js";
+import diagnosaRouter from "./routes/diagnosaRoute.js";
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -38,6 +38,7 @@ app.use(
 
 app.use(cookieParser());
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 // Router
 app.use(userRouter);
@@ -46,7 +47,7 @@ app.use(spektrumRouter);
 app.use(gejalaRoute);
 app.use(aturanCf);
 app.use(mahasiswaRoute);
-app.use(diagnosa);
+app.use(diagnosaRouter);
 
 // Start server
 const startServer = async () => {

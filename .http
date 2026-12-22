@@ -1,14 +1,27 @@
-##get Me
+###get Me
 GET http://localhost:5000/me
 
-##login tes
+###login tes
 POST http://localhost:5000/login
 Content-Type: application/json
 
 {
-    "email" : "iskandar@gmail.com",
-    "password" : "iskandar"
+    "email" : "widodo@gmail.com",
+    "password" : "widodo"
 }
 
-##get spektrum
+###get spektrum
 GET http://localhost:5000/spektrum
+
+###register user
+POST http://localhost:5000/register
+Content-Type: application/json
+
+{
+    "name" : "Tri Widodo",
+    "email" : "widodo@gmail.com",
+    "password" : "widodo",
+    "confirmPassword" : "widodo",
+    "nim" : 999,
+    "role" : "mahasiswa"
+}

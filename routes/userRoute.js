@@ -20,9 +20,9 @@ userRouter.delete("/logout", logout);
 
 // controller crud
 userRouter.get("/users", getUser);
+userRouter.post("/register", register);
 userRouter.get("/me", me);
 userRouter.get("/users/:id", getUserById);
-userRouter.post("/register", register);
 userRouter.patch("/users/:id", verifyToken, updateUser);
 userRouter.delete("/users/:id", deleteUser);
 
